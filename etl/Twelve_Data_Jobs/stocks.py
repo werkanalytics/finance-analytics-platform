@@ -58,7 +58,7 @@ def load_stocks():
             )
             
             
-            conn.execute(text(""" TRUNCATE TABLE src.stocks RESTART IDENTITY """))
+           
             
             conn.execute(text(""" INSERT INTO src.stocks 
                              SELECT  id
@@ -78,7 +78,9 @@ def load_stocks():
         logger.exception("stocks etl failed")
     
 
-
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    load_stocks()
     
 
 

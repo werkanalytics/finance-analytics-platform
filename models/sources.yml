@@ -14,3 +14,8 @@ sources:
       - name: cash_flow
       - name: earnings_dates
       - name: crypto_currencies
+      - name: cryptocurrency_exchanges
+      - name: etfs
+      - name: exchanges
+      - name: stocks
+      - name: forex_pairs

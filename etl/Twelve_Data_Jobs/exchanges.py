@@ -26,7 +26,7 @@ class TwelveDataClient:
 
         try:
             response = requests.get(
-                url=f"{self.base_url}/cryptocurrency_exchanges",
+                url=f"{self.base_url}/exchanges",
                 headers={
                     "Authorization": f"apikey {self.api_key}"
                 },
@@ -47,7 +47,7 @@ class TwelveDataClient:
                 raise ValueError("API returned empty dataset")
 
             expected_columns = [
-                "id", "name", "code", "country", "timezone"
+                 "name", "code", "country", "timezone"
             ]
 
             df = df[expected_columns].copy()
@@ -71,9 +71,9 @@ class TwelveDataClient:
 
                 conn.execute(text("""
                     INSERT INTO src.exchanges
-                        (id, name, code, country, timezone)
+                        (name, code, country, timezone)
                     SELECT
-                        id, name, code, country, timezone
+                        name, code, country, timezone
                     FROM src.tmp_exchanges
                 """))
 
@@ -107,3 +107,8 @@ def load_crypto_exchanges():
 
     client = TwelveDataClient(api_key)
     client.get_exchanges()
+    
+    
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO)
+    load_crypto_exchanges()

@@ -14,6 +14,11 @@ from etl.cash_flow import load_cash_flow
 from etl.recommendations import load_recommendations
 from etl.earnings_dates import load_earnings_dates
 from etl.Twelve_Data_Jobs.crypto_currencies import load_crypto_currencies
+from etl.Twelve_Data_Jobs.cryptocurrency_exchanges import load_crypto_currency_exchanges
+from etl.Twelve_Data_Jobs.etfs import load_crypto_etfs
+from etl.Twelve_Data_Jobs.exchanges import load_crypto_exchanges
+from etl.Twelve_Data_Jobs.forex_pairs import load_forex_pairs
+from etl.Twelve_Data_Jobs.stocks import load_stocks
 
 default_args = {
     "retries":2,
@@ -78,6 +83,32 @@ with DAG(
         task_id = "load_crypto_currencies",
         python_callable = load_crypto_currencies
     )
+    
+    load_crypto_currency_exchanges_task = PythonOperator(
+        task_id = "load_crypto_currency_exchanges",
+        python_callable = load_crypto_currency_exchanges
+    )
+    
+    load_crypto_etfs_task = PythonOperator(
+        task_id = "load_crypto_etfs",
+        python_callable = load_crypto_etfs
+    )
+    
+    load_crypto_exchanges_task = PythonOperator(
+        task_id = "load_crypto_exchanges",
+        python_callable = load_crypto_exchanges
+    )
+    
+    load_forex_pairs_task = PythonOperator(
+        task_id = "load_forex_pairs",
+        python_callable = load_forex_pairs
+    )
+    
+    load_stocks_task = PythonOperator(
+        task = "load_stocks",
+        python_callable = load_stocks
+    )
+    
 
     dbt_build = BashOperator(
         task_id="dbt_build",
@@ -93,5 +124,10 @@ with DAG(
         load_cash_flow_task,
         load_recommendations_task,
         load_earnings_dates_task,
-        load_crypto_currencies_task
+        load_crypto_currencies_task,
+        load_crypto_currency_exchanges_task,
+        load_crypto_exchanges_task,
+        load_stocks_task,
+        load_forex_pairs_task,
+        load_crypto_etfs_task
     ] >> dbt_build
