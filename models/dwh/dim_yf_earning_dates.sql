@@ -6,4 +6,4 @@ SELECT
     p.eps_estimate,
     p.reported_eps,
     p.surprise_pct
-FROM {{ ref('slu_earning_dates') }} p
+FROM {{ ref('sdim_yf_earning_dates') }} p

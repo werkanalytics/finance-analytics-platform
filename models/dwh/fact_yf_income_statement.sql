@@ -4,4 +4,4 @@ SELECT
     p.report_date,
     p.metric_name,
     p.metric_value
-FROM {{ ref('str_income_statement') }} p
+FROM {{ ref('sfact_yf_income_statement') }} p

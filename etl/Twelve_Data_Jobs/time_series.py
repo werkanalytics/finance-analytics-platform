@@ -73,7 +73,7 @@ class TwelveDataTimeSeriesClient:
             logger.exception("ETFs ETL failed")
             raise    
         
-def load_time_seris():
+def load_time_series():
     api_key = os.getenv("TWELVE_DATA_KEY")
     
     if not api_key:

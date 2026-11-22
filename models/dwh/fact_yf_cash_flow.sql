@@ -4,4 +4,4 @@ SELECT
     p.report_date,
     p.metric_name,
     p.metric_value
-FROM {{ ref('str_cash_flow') }} p
+FROM {{ ref('sfact_yf_cash_flow') }} p

@@ -7,4 +7,4 @@ p.buy,
 p.hold,
 p.sell,
 strong_sell
-from {{ ref('str_recommendations') }} p
+from {{ ref('sfact_yf_recommendations') }} p

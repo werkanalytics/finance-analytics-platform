@@ -58,7 +58,7 @@ def load_stocks():
             )
             
             
-           
+            
             
             conn.execute(text(""" INSERT INTO src.stocks 
                              SELECT  id

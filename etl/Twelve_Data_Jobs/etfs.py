@@ -13,6 +13,16 @@ load_dotenv()
 logger = logging.getLogger(__name__)
 
 
+def validate_etfs(row:dict) ->bool:
+    for column in ["symbol","currency"]:
+        if not isinstance(row.get("symbol"),str) or not row["symbol"].strip():
+            raise ValueError(f"{column} not found")
+    
+    return True
+    
+    
+
+
 class TwelveDataEtfsClient:
     def __init__(self, api_key):
         self.api_key = api_key
@@ -49,6 +59,9 @@ class TwelveDataEtfsClient:
 
         if df.empty:
             raise ValueError("API returned empty dataset")
+        
+        for row in df.to_dict(orient="records"):
+            validate_etfs(row=row)
 
         expected_columns = [
             "symbol",
@@ -70,7 +83,7 @@ class TwelveDataEtfsClient:
         with engine.begin() as conn:
             conn.execute(text("CREATE SCHEMA IF NOT EXISTS src"))
 
-            # İlk yüklemede tabloyu oluşturur.
+            
             conn.execute(text("""
                 CREATE TABLE IF NOT EXISTS src.etfs (
                     symbol TEXT,

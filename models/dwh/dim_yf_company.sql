@@ -10,4 +10,4 @@ md5(p.ticker) as ticker_key
 ,p.currency
 ,p.website
 ,p.employee_count:: bigint as employee_count
-from{{ ref('slu_company') }} p
+from{{ ref('sdim_yf_company') }} p

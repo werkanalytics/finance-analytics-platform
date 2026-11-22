@@ -7,4 +7,4 @@ select
     p.low_price,
     p.close_price,
     p.volume
-from {{ ref('str_stock_prices') }} p
+from {{ ref('sfact_yf_stock_prices') }} p
