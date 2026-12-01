@@ -105,7 +105,7 @@ with DAG(
     )
     
     load_stocks_task = PythonOperator(
-        task = "load_stocks",
+        task_id = "load_stocks",
         python_callable = load_stocks
     )
     

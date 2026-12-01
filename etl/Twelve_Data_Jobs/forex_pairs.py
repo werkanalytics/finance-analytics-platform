@@ -8,7 +8,18 @@ from etl.database import get_engine
 
 load_dotenv()
 
+def validate_forex_pairs(row:dict) -> bool:
+    for column in["symbol"]:
+        if not isinstance(row.get(column),str) or not row[column].strip():
+            raise ValueError(f"{column} not found")
+
+    return True
+            
+    
+
 logger = logging.getLogger(__name__)
+
+
 
 class TwelveDataForexPairsClient:
     def __init__(self,api_key):
@@ -36,6 +47,9 @@ class TwelveDataForexPairsClient:
             
             df = pd.DataFrame(result["data"])
             
+            for row in df.to_dict(orient="records"):
+                validate_forex_pairs(row=row)
+            
             if df.empty:
                 raise ValueError("API returned empty dataset")
             
@@ -45,6 +59,8 @@ class TwelveDataForexPairsClient:
             df = df[expected_columns].copy()
             
             engine = get_engine()
+            
+            
             
             with engine.begin() as conn:
                 df.to_sql(

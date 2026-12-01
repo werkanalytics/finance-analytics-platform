@@ -13,8 +13,16 @@ load_dotenv()
 
 logger = logging.getLogger(__name__)
 
+def validate_exchanges(row:dict) -> bool:
+    for column in ["name","country","code"]:
+        if not isinstance(row.get(column),str) or not row[column].strip():
+            raise ValueError(f"{column} not found")
+        
+        return True
+    
 
-class TwelveDataClient:
+
+class TwelveDataClientExchanges:
 
     def __init__(self, api_key):
         self.api_key = api_key
@@ -42,6 +50,10 @@ class TwelveDataClient:
                 )
 
             df = pd.DataFrame(result["data"])
+            
+            for row in df.to_dict(orient="records"):
+                validate_exchanges(row = row)
+                
 
             if df.empty:
                 raise ValueError("API returned empty dataset")
@@ -105,7 +117,7 @@ def load_crypto_exchanges():
     if not api_key:
         raise ValueError("API key bulunamadı")
 
-    client = TwelveDataClient(api_key)
+    client = TwelveDataClientExchanges(api_key)
     client.get_exchanges()
     
     

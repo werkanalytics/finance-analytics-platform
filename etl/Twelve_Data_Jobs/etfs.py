@@ -15,7 +15,7 @@ logger = logging.getLogger(__name__)
 
 def validate_etfs(row:dict) ->bool:
     for column in ["symbol","currency"]:
-        if not isinstance(row.get("symbol"),str) or not row["symbol"].strip():
+        if not isinstance(row.get(column),str) or not row[column].strip():
             raise ValueError(f"{column} not found")
     
     return True
@@ -54,6 +54,8 @@ class TwelveDataEtfsClient:
 
         if not isinstance(records, list):
             raise ValueError("Expected ETF records as a list")
+        
+        
 
         df = pd.DataFrame(records)
 

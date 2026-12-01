@@ -10,7 +10,14 @@ from dotenv import load_dotenv
 
 load_dotenv()
 
-logger = logging.getname(__name__)
+logger = logging.getLogger(__name__)
+
+def validate_stocks(row:dict)->bool:
+    for column in["symbol","name","currency"]:
+        if not isinstance(row.get(column),str) or not row[column].strip():
+            raise ValueError(f"{column} not found")
+    
+    
 
 url = "https://api.twelvedata.com/stocks"
 
@@ -40,6 +47,9 @@ def load_stocks():
         json.dumps(result,indent=4, ensure_ascii=False)
         
         df = pd.DataFrame(result["data"])
+        
+        for row in df.to_dict(orient="records"):
+            validate_stocks(row=row)
         
         if df.empty:
             raise ValueError("API returned empty dataset")

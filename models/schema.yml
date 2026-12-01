@@ -1,26 +1,30 @@
 version: 2
 
 models:
-  - name: lu_company
-    description: "Company lookup table"
-
+  - name: dim_yf_company
     columns:
       - name: ticker_key
-        description: "The primary key for this table"
         data_tests:
           - unique
           - not_null
 
       - name: ticker
-        description: "Ticker name for each company"
         data_tests:
           - unique
           - not_null
 
-      - name: price_date
+  - name: dim_cry_etfs
+    columns:
+      - name: symbol
         data_tests:
-          - not null
+          - not_null
 
-      - name: close_price
+      - name: currency
         data_tests:
-          - not null
+          - not_null
+
+  - name: dim_cry_forex_pairs
+    columns:
+      - name: symbol
+        data_tests:
+          - not_null
