@@ -43,55 +43,94 @@ class TwelveDataClientExchanges:
 
             response.raise_for_status()
             result = response.json()
-
-            if result.get("status") == "error":
-                raise RuntimeError(
-                    result.get("message", "API hatası")
-                )
+            
+            if isinstance(result,dict):
+                if result.get("status") == "error":
+                    raise RuntimeError(result.get("message", "API hatası"))
+                records = result.get("data")
+                
+            elif isinstance(result,list):
+                records = result
+            else:
+                raise ValueError("Unexpected API response format")
+                
+            if not isinstance(records,list):
+                raise ValueError("Expected exchanges records as a list")
+            
 
             df = pd.DataFrame(result["data"])
             
-            for row in df.to_dict(orient="records"):
+            records = df.to_dict(orient="records")
+            
+            for row in records:
                 validate_exchanges(row = row)
                 
+            if df["name"].duplicated().any():
+                raise ValueError("duplicate name symbol found!")   
 
             if df.empty:
                 raise ValueError("API returned empty dataset")
+            
+            
 
             expected_columns = [
                  "name", "code", "country", "timezone"
             ]
 
             df = df[expected_columns].copy()
+            
+            missing_columns = set(expected_columns) - set(df.columns)
+            
+            if missing_columns is True:
+                raise ValueError(f"Missing columns : {missing_columns}")
+            
+            query = text("""
+                         INSERT INTO src.exchanges as target(
+                             name,
+                             code,
+                             country,
+                             timezone,
+                             created_date,
+                             updated_date,
+                             deleted_date,
+                         )   etl_date
+                         
+                         VALUES(
+                             :name,
+                             :code,
+                             :country,
+                             :timezone
+                             CURRENT_DATE
+                             NULL,       
+                             NULL,       
+                             CURRENT_DATE
+                        )  
+                        
+                        ON CONFLICT(name) DO UPDATE SET
+                        name = excluded.name
+                        code = excluded.code
+                        country = excluded.country
+                        timezone = excluded.timezone
+                        update_date = CURRENT_TIMESTAMP
+                        etl_date = CURRENT_TIMESTAMP  
+                        
+                        where target.name is distinct from excluded.name
+                              or target.code is distinct from excluded.code
+                              or target.country is distinct from excluded.country
+                              or target.timezone is distinct from excluded.timezone 
+                        
+                    """)
+
+            
 
             engine = get_engine()
-
+            
             with engine.begin() as conn:
+                conn.execute(query,records)
+                
+            
 
-                df.to_sql(
-                    name="tmp_exchanges",
-                    con=conn,
-                    schema="src",
-                    if_exists="replace",
-                    index=False
-                )
-
-                conn.execute(text("""
-                    TRUNCATE TABLE src.exchanges
-                    RESTART IDENTITY
-                """))
-
-                conn.execute(text("""
-                    INSERT INTO src.exchanges
-                        (name, code, country, timezone)
-                    SELECT
-                        name, code, country, timezone
-                    FROM src.tmp_exchanges
-                """))
-
-                conn.execute(text("""
-                    DROP TABLE src.tmp_exchanges
-                """))
+            
 
             logger.info(
                 "Exchanges ETL completed. Rows: %s",

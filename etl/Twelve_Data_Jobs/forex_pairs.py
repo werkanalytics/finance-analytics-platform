@@ -42,13 +42,29 @@ class TwelveDataForexPairsClient:
             response.raise_for_status()
             result = response.json()
             
-            if result.get("status") == "error":
-                raise RuntimeError(result.get("message","API hatası"))
+            if isinstance(result,dict):
+                if result.get("status") == "error":                       
+                    raise RuntimeError(result.get("message","API hatası"))
+                records = result.get("data")
+                
+            elif isinstance(result,list):
+                records = result
+                
+            else:
+                raise ValueError("Unexpected API response format")
+            
+            if not isinstance(records,list):
+                raise ValueError("Expected forex pairs records as a list")
+            
             
             df = pd.DataFrame(result["data"])
             
-            for row in df.to_dict(orient="records"):
+            records = df.to_dict(orient="records")
+            
+            for row in result:
                 validate_forex_pairs(row=row)
+                
+            
             
             if df.empty:
                 raise ValueError("API returned empty dataset")
@@ -56,53 +72,56 @@ class TwelveDataForexPairsClient:
             
             expected_columns = ["symbol","currency_group","currency_base","currency_quote"]
             
+            missing_columns = set(expected_columns) - set(df.columns)
+            
+            if missing_columns:
+                raise ValueError(f"Missing Columns:{missing_columns}")
+            
             df = df[expected_columns].copy()
             
+        
             engine = get_engine()
             
-            
-            
-            with engine.begin() as conn:
-                df.to_sql(
-                    name="tmp_forex_pairs",
-                    con=conn,
-                    schema="src",
-                    if_exists="replace",
-                    index=False
-                )
+            query = text("""
+                         
+                         INSERT INTO src.forex_pairs as target(
+                             symbol,        
+                             currency_group,
+                             currency_base, 
+                             currency_quote
+                             created_date,
+                             updated_date,
+                             deleted_date,
+                             etl_date
+                        )
+                        
+                        VALUES(
+                            :symbol,
+                            :currency_group,
+                            :currency_base,
+                            :currency_quote,
+                             current_date,
+                             null,
+                             null,
+                             current_date
+                        )
+                        
+                        on conflict(symbol) do update set
+                        symbol = excluded.symbol
+                        currency_group = excluded.currency_group
+                        currency_base = excluded.currency_base
+                        currency_quote = excluded.currency_quote
+                        
+                        where target.symbol is distinct from excluded.symbol
+                        where target.currency_group is distinct from excluded.currency_group
+                        where target.currency_base is distinct from excluded.currency_base
+                        where target.currency_quote = excluded.currency_quote
+                         """)
+                
+            logger.info("Forex pairs etl completed. Rows: %s", len(df))
                 
                 
-                
-                
-                
-                conn.execute(text("""
-                                    TRUNCATE TABLE src.forex_pairs;
-
-                                    INSERT INTO src.forex_pairs (
-                                        symbol,
-                                        currency_group,
-                                        currency_base,
-                                        currency_quote
-                                    )
-                                    SELECT
-                                        symbol,
-                                        currency_group,
-                                        currency_base,
-                                        currency_quote
-                                    FROM src.tmp_forex_pairs;
-
-                                    DROP TABLE src.tmp_forex_pairs;
-                                """))
-                
-                
-                
-                logger.info("Forex pairs etl completed. Rows: %s", len(df))
-                
-                
-            
-            
-            
-            
+        
         except requests.RequestException():
             logger.exception("HTTP request failed")
             raise

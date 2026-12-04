@@ -58,13 +58,14 @@ class TwelveDataEtfsClient:
         
 
         df = pd.DataFrame(records)
+        
+        
 
         if df.empty:
             raise ValueError("API returned empty dataset")
         
-        for row in df.to_dict(orient="records"):
-            validate_etfs(row=row)
-
+        
+           
         expected_columns = [
             "symbol",
             "name",
@@ -77,56 +78,83 @@ class TwelveDataEtfsClient:
             "isin",
             "cusip"
         ]
+        
+        missing_columns = set(expected_columns) - set(df.columns)
+        
+        if missing_columns:
+            raise ValueError(f"Missing Columns:{missing_columns}")
+        
+        records = df.to_dict(orient="records")
+        
+        for row in records:
+            validate_etfs(row=row)
 
+        if df["symbol"].duplicated().any():
+            raise ValueError("duplicate crypto symbol found")  
+                    
         df = df[expected_columns].copy()
+        
+        query = text("""
+                     INSERT INTO src.etfs as target(
+                         symbol,
+                         name,
+                         currency,
+                         exchange,
+                         mic_code,
+                         country,
+                         figi_code,
+                         cfi_code,
+                         isin,
+                         cusip,
+                         created_date,
+                         updated_date,
+                         deleted_date,
+                         etl_date
+                     )
+                     
+                     VALUES(
+                         :symbol,
+                         :name,
+                         :currency,
+                         :exchange,
+                         :mic_code,
+                         :country,
+                         :figi_code,
+                         :cfi_code,
+                         :isin,
+                         :cusip,
+                         CURRENT_DATE,
+                         NULL,
+                         NULL,
+                         CURRENT_DATE
+                     )
+                     
+                     ON CONFLICT(symbol)
+                     DO UPDATE SET
+                     name = exclude.name
+                     update_date = CURRENT_TIMESTAMP
+                     etl_date = CURRENT_TIMESTAMP
+                     
+                     WHERE
+                        target.name IS DISTINCT FROM EXCLUDED.name
+                        OR target.currency IS DISTINCT FROM EXCLUDED.currency
+                        OR target.exchange IS DISTINCT FROM EXCLUDED.exchange
+                        OR target.mic_code IS DISTINCT FROM EXCLUDED.mic_code
+                        OR target.country IS DISTINCT FROM EXCLUDED.country
+                        OR target.figi_code IS DISTINCT FROM EXCLUDED.figi_code
+                        OR target.cfi_code IS DISTINCT FROM EXCLUDED.cfi_code
+                        OR target.isin IS DISTINCT FROM EXCLUDED.isin
+                        OR target.cusip IS DISTINCT FROM EXCLUDED.cusip
+                     
+                     """)
+        
 
         engine = get_engine()
-
+        
         with engine.begin() as conn:
-            conn.execute(text("CREATE SCHEMA IF NOT EXISTS src"))
-
+            conn.execute(query,records)
             
-            conn.execute(text("""
-                CREATE TABLE IF NOT EXISTS src.etfs (
-                    symbol TEXT,
-                    name TEXT,
-                    currency TEXT,
-                    exchange TEXT,
-                    mic_code TEXT,
-                    country TEXT,
-                    figi_code TEXT,
-                    cfi_code TEXT,
-                    isin TEXT,
-                    cusip TEXT
-                )
-            """))
-
-            df.to_sql(
-                name="tmp_etfs",
-                con=conn,
-                schema="src",
-                if_exists="replace",
-                index=False
-            )
-
-            conn.execute(text("TRUNCATE TABLE src.etfs"))
-
-            conn.execute(text("""
-                INSERT INTO src.etfs (
-                    symbol, name, currency, exchange,
-                    mic_code, country, figi_code,
-                    cfi_code, isin, cusip
-                )
-                SELECT
-                    symbol, name, currency, exchange,
-                    mic_code, country, figi_code,
-                    cfi_code, isin, cusip
-                FROM src.tmp_etfs
-            """))
-
-            conn.execute(text("DROP TABLE src.tmp_etfs"))
-
-        logger.info("ETFs ETL completed. Rows: %s", len(df))
+        logger.info("ETFs ETL completed. Rows: %s", len(records))
 
 
 def load_crypto_etfs():
@@ -135,7 +163,7 @@ def load_crypto_etfs():
     if not api_key:
         raise ValueError("API key not found")
 
-    client = TwelveDataEtfsClient(api_key)
+    client = TwelveDataEtfsClient(api_key = api_key)
     client.get_etfs()
 
 
