@@ -83,41 +83,39 @@ class TwelveDataForexPairsClient:
             engine = get_engine()
             
             query = text("""
-                         
-                         INSERT INTO src.forex_pairs as target(
-                             symbol,        
-                             currency_group,
-                             currency_base, 
-                             currency_quote
-                             created_date,
-                             updated_date,
-                             deleted_date,
-                             etl_date
-                        )
-                        
-                        VALUES(
-                            :symbol,
-                            :currency_group,
-                            :currency_base,
-                            :currency_quote,
-                             current_date,
-                             null,
-                             null,
-                             current_date
-                        )
-                        
-                        on conflict(symbol) do update set
-                        symbol = excluded.symbol
-                        currency_group = excluded.currency_group
-                        currency_base = excluded.currency_base
-                        currency_quote = excluded.currency_quote
-                        
-                        where target.symbol is distinct from excluded.symbol
-                        where target.currency_group is distinct from excluded.currency_group
-                        where target.currency_base is distinct from excluded.currency_base
-                        where target.currency_quote = excluded.currency_quote
-                         """)
-                
+                    INSERT INTO src.forex_pairs AS target (
+                        symbol,
+                        currency_group,
+                        currency_base,
+                        currency_quote,
+                        created_date,
+                        updated_date,
+                        deleted_date,
+                        etl_date
+                    )
+                    VALUES (
+                        :symbol,
+                        :currency_group,
+                        :currency_base,
+                        :currency_quote,
+                        CURRENT_TIMESTAMP,
+                        NULL,
+                        NULL,
+                        CURRENT_TIMESTAMP
+                    )
+                    ON CONFLICT (symbol)
+                    DO UPDATE SET
+                        currency_group = EXCLUDED.currency_group,
+                        currency_base = EXCLUDED.currency_base,
+                        currency_quote = EXCLUDED.currency_quote,
+                        updated_date = CURRENT_TIMESTAMP,
+                        etl_date = CURRENT_TIMESTAMP
+                    WHERE
+                        target.currency_group IS DISTINCT FROM EXCLUDED.currency_group
+                        OR target.currency_base IS DISTINCT FROM EXCLUDED.currency_base
+                        OR target.currency_quote IS DISTINCT FROM EXCLUDED.currency_quote
+                """)
+                                
             logger.info("Forex pairs etl completed. Rows: %s", len(df))
                 
                 
